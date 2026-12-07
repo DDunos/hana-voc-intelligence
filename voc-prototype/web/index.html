@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoC 인텔리전스 데모</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* 레이아웃: 요약 한 줄 → 왼쪽 우선순위 목록, 오른쪽 선택 주제 상세 → 보안 경보 → 직접 해보기 */
+:root{
+  --bg:#f4f6f5; --panel:#ffffff; --ink:#17201d; --ink-2:#5b6763; --line:#dde3e0; --tint:#eaf0ee;
+  --accent:#0b6b5d; --accent-ink:#ffffff;
+  --series:#257de0; --series-soft:#cce3fd;
+  --good:#0aac23; --warning:#fbb315; --serious:#f18a59; --critical:#dc3c3d;
+  --font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ color-scheme:dark;
+    --bg:#121615; --panel:#1b211f; --ink:#ecf1ef; --ink-2:#9aa6a2; --line:#2e3734; --tint:#232b28;
+    --accent:#4fc3ae; --accent-ink:#0c1614; --series:#338ced; --series-soft:#1d3554; }
+}
+:root[data-theme="dark"]{ color-scheme:dark;
+  --bg:#121615; --panel:#1b211f; --ink:#ecf1ef; --ink-2:#9aa6a2; --line:#2e3734; --tint:#232b28;
+  --accent:#4fc3ae; --accent-ink:#0c1614; --series:#338ced; --series-soft:#1d3554; }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 56px;display:flex;flex-direction:column;gap:20px}
+h1{font-size:26px;font-weight:700;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:17px;font-weight:600;margin:0;text-wrap:balance}
+h3{font-size:14px;font-weight:600;margin:0;color:var(--ink-2)}
+p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--ink-2)}
+.small{font-size:13px}
+header{display:flex;flex-direction:column;gap:8px}
+.notice{border-left:3px solid var(--warning);background:var(--panel);padding:10px 14px;font-size:13px;border-radius:0 6px 6px 0}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.fig b{font-size:26px;font-weight:600;line-height:1.2}
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.rank{display:flex;flex-direction:column;gap:4px}
+.row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:22px minmax(0,1fr);gap:4px 10px;padding:9px 10px;border-radius:6px;border:1px solid transparent;width:100%}
+.row:hover{background:var(--tint)}
+.row:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.row[aria-pressed="true"]{background:var(--tint);border-color:var(--accent)}
+.row .rk{font-weight:600;color:var(--ink-2);grid-row:span 2}
+.row .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.row .name{font-weight:600}
+.bar{display:flex;align-items:center;gap:8px}
+.bar i{display:block;height:10px;background:var(--series);border-radius:0 4px 4px 0;min-width:2px}
+.bar span{font-size:13px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+.chip.hot{color:var(--ink);border-color:var(--ink-2)}
+.formula{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:8px;align-items:stretch}
+.formula div{background:var(--tint);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column}
+.formula div b{font-size:18px;font-weight:600}
+.formula .res{background:var(--accent);color:var(--accent-ink)}
+.formula .res span{color:inherit;opacity:.85}
+.formula span{font-size:12px;color:var(--ink-2)}
+.voc{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.voc li{border-left:3px solid var(--line);padding:2px 0 2px 12px}
+.voc li.s4{border-color:var(--serious)} .voc li.s5{border-color:var(--critical)}
+.voc .meta{font-size:12px;color:var(--ink-2);display:flex;gap:8px;flex-wrap:wrap}
+.refs{display:flex;flex-direction:column;gap:6px}
+details{border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+summary{cursor:pointer;font-weight:500}
+.draft{border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.draft dl{margin:0;display:grid;grid-template-columns:84px minmax(0,1fr);gap:6px 12px}
+.draft dt{color:var(--ink-2);font-size:13px}
+.draft dd{margin:0}
+.draft ul{margin:0;padding-left:18px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.btn{font:inherit;font-size:14px;font-weight:500;padding:7px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.btn:hover{border-color:var(--ink-2)}
+button.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.btn[disabled]{opacity:.5;cursor:default}
+.state{font-size:13px;font-weight:600;display:inline-flex;gap:6px;align-items:center}
+.alert{display:flex;flex-direction:column;gap:8px}
+.alert li{border-left:3px solid var(--critical)}
+textarea{font:inherit;width:100%;min-height:84px;padding:10px 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);resize:vertical}
+textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.try{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.examples{display:flex;flex-wrap:wrap;gap:6px}
+.examples button{font:inherit;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink-2);cursor:pointer}
+.examples button:hover{color:var(--ink);border-color:var(--ink-2)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:4px 8px;border-radius:4px;transform:translate(-50%,-130%);white-space:nowrap;z-index:5}
+svg text{font-family:var(--font)}
+@media (max-width:820px){.main,.try{grid-template-columns:minmax(0,1fr)}.summary{grid-template-columns:repeat(2,1fr)}.formula{grid-template-columns:repeat(2,minmax(0,1fr))}.formula .res{grid-column:span 2}}
+@media (prefers-reduced-motion:no-preference){.row,button.btn{transition:background .12s,border-color .12s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="small muted">공모전 제안용 시연 · 주제 01 더 편리한 금융</p>
+    <h1>말하면 고쳐지는 MTS, VoC 인텔리전스 데모</h1>
+    <p class="muted">흩어진 손님 의견을 AI가 분류해 우선순위를 매기고, 개선안 초안을 만들어 담당자 승인을 기다립니다.</p>
+    <p class="notice" id="notice"></p>
+  </header>
+  <section class="summary" id="summary" aria-label="요약"></section>
+  <section class="main">
+    <div class="panel">
+      <div><h2>이번 주 개선 우선순위</h2><p class="small muted">점수 = 빈도 × 심각도 × 입문자 비중 × 추세. 주제를 누르면 근거와 초안이 열립니다.</p></div>
+      <div class="rank" id="rank"></div>
+    </div>
+    <div class="panel" id="detail" aria-live="polite"></div>
+  </section>
+  <section class="panel">
+    <div><h2>보안·사기 의심 경보</h2><p class="small muted">우선순위 계산과 별도로 접수 당일 소비자보호·정보보호 담당에 전달하는 건입니다.</p></div>
+    <ul class="voc alert" id="alerts"></ul>
+    <div class="refs" id="alertRefs"></div>
+  </section>
+  <section class="panel">
+    <div><h2>직접 해보기: 손님 의견 한 건을 AI가 처리하는 과정</h2><p class="small muted">의견을 입력하면 참조 문서를 찾고(RAG), Claude가 분류와 답변 초안을 만듭니다. 초안은 담당자 확인 전에는 손님에게 나가지 않습니다.</p></div>
+    <div class="try">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <label for="vocInput" class="small muted">손님 의견</label>
+        <textarea id="vocInput">주식 처음인데 매수 버튼 눌렀더니 증거금이 부족하다고만 나와요. 통장에 돈 있는데 왜 안 되는지 모르겠어요</textarea>
+        <div class="examples" id="examples"></div>
+        <div class="actions"><button class="btn primary" id="runBtn" type="button">AI로 분류하고 답변 초안 만들기</button><span class="small muted" id="runState"></span></div>
+      </div>
+      <div class="draft" id="tryOut"><p class="muted small">결과가 여기에 표시됩니다. 주제, 심각도, 입문자 여부, 보안 경보, 찾은 참조 문서, 손님 답변 초안, 개선 제안 순서입니다.</p></div>
+    </div>
+  </section>
+  <section class="panel small muted" id="method"></section>
+</div>
+<div class="tip" id="tip" hidden></div>
+<script type="application/json" id="data">{"results": {"period": ["2026-10-05", "2026-11-29"], "weeks": ["2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23"], "total": 76, "complaints": 72, "avg_rating": 2.28, "beginner_share": 0.18, "channels": {"원탭신고": 13, "플레이스토어": 31, "고객센터": 11, "앱스토어": 21}, "unclassified": 0, "themes": [{"theme": "계좌개설", "n": 6, "severity": 2.83, "beginner_share": 0.5, "recent": 6, "prior": 0, "trend": 2.0, "freq": 1.95, "score": 16.5, "weekly": [0, 0, 0, 0, 1, 1, 3, 1], "channels": {"원탭신고": 2, "플레이스토어": 2, "고객센터": 1, "앱스토어": 1}, "samples": [{"id": "V021", "date": "2026-11-19", "channel": "플레이스토어", "app": "원큐스탁", "rating": 2, "text": "비대면 계좌개설 하다가 신분증 인식이 안 돼서 세 번 실패했어요. 초보라 더 어렵네요", "severity": 4, "beginner": true}, {"id": "V027", "date": "2026-11-13", "channel": "플레이스토어", "app": "원큐스탁", "rating": 2, "text": "20영업일 개설 제한 때문에 막혔는데 안내가 없어서 한참 헤맸어요", "severity": 4, "beginner": false}, {"id": "V024", "date": "2026-11-16", "channel": "고객센터", "app": "원큐프로", "rating": 2, "text": "타행 계좌 인증 1원 송금이 안 들어와서 개설을 못 했습니다", "severity": 4, "beginner": false}, {"id": "V023", "date": "2026-11-02", "channel": "원탭신고", "app": "원큐스탁", "rating": 3, "text": "사회초년생인데 계좌 종류가 너무 많아서 뭘 골라야 할지 모르겠어요. 종합, CMA, ISA 차이 설명이 없어요", "severity": 2, "beginner": true}], "refs": [{"id": "G04", "title": "비대면 계좌개설 UX 원칙", "text": "계좌개설은 중간 이탈 후 이어하기를 지원한다. 신분증 인식 실패 시 촬영 요령을 그림으로 안내하고 3회 실패하면 수기 입력과 영상통화 경로를 제시한다. 계좌 종류는 처음 투자하는 손님에게 추천 1개를 먼저 보여주고 종합, CMA, ISA 차이를 한 줄씩 설명한다. 투자성향 설문 용어에는 풀이를 붙인다.", "sim": 0.266}, {"id": "G01", "title": "기기 변경 시 본인인증 재등록 안내 기준", "text": "휴대폰 기기변경 후 간편인증 재등록은 신분증 촬영과 타행 계좌 1원 인증으로 비대면 처리한다. OTP와 비밀번호 찾기가 서로를 요구하는 순환이 생기지 않도록 로그인 전 화면에 기기변경 전용 경로를 둔다. 인증 실패 화면에는 오류코드와 함께 다음 행동을 한 문장으로 안내한다.", "sim": 0.062}], "rank": 1}, {"theme": "주문·매매", "n": 11, "severity": 2.55, "beginner_share": 0.45, "recent": 7, "prior": 4, "trend": 1.6, "freq": 2.48, "score": 14.7, "weekly": [1, 1, 1, 1, 2, 3, 0, 2], "channels": {"원탭신고": 4, "앱스토어": 2, "플레이스토어": 3, "고객센터": 2}, "samples": [{"id": "V029", "date": "2026-11-04", "channel": "고객센터", "app": "원큐프로", "rating": 1, "text": "미수가 뭔지 몰랐는데 주문이 미수로 나가서 반대매매 당할 뻔했습니다. 초보한테 너무 위험해요", "severity": 5, "beginner": true}, {"id": "V035", "date": "2026-10-18", "channel": "앱스토어", "app": "원큐프로", "rating": 3, "text": "호가창에서 바로 주문이 안 돼서 불편합니다", "severity": 4, "beginner": false}, {"id": "V037", "date": "2026-11-09", "channel": "고객센터", "app": "원큐프로", "rating": 2, "text": "예약주문이 실패했는데 알림도 없었습니다", "severity": 4, "beginner": false}, {"id": "V028", "date": "2026-10-05", "channel": "원탭신고", "app": "원큐스탁", "rating": 3, "text": "첫 주문인데 지정가 시장가 조건부지정가 차이를 모르겠어요. 설명 버튼이라도 있었으면", "severity": 2, "beginner": true}], "refs": [{"id": "G05", "title": "주문 화면 용어 풀이와 위험 고지 기준", "text": "지정가, 시장가, 미수, 증거금 같은 용어 옆에 한 줄 풀이를 둔다. 첫 주문 손님에게는 미수 사용이 기본으로 켜지지 않게 하고, 미수 주문 전 반대매매 위험을 확인받는다. 증거금 부족 시 부족 금액과 주문 가능 금액을 숫자로 보여준다. 매수와 매도 버튼은 색과 간격으로 구분한다.", "sim": 0.208}, {"id": "G08", "title": "해외주식 표시와 안내 기준", "text": "해외주식 평가금액과 수익은 원화와 현지 통화를 함께 보여준다. 프리마켓, 정규장, 애프터마켓 주문 가능 시간을 주문 화면에 표시한다. 실시간 시세 신청과 양도세 자료는 해외주식 홈에서 한 번에 갈 수 있게 한다.", "sim": 0.073}], "rank": 2}, {"theme": "인증·로그인", "n": 11, "severity": 2.82, "beginner_share": 0.18, "recent": 7, "prior": 4, "trend": 1.6, "freq": 2.48, "score": 13.2, "weekly": [0, 1, 2, 1, 2, 3, 1, 1], "channels": {"플레이스토어": 4, "원탭신고": 1, "고객센터": 2, "앱스토어": 4}, "samples": [{"id": "V011", "date": "2026-11-06", "channel": "고객센터", "app": "원큐프로", "rating": 1, "text": "인증 문자가 안 와서 로그인을 못 하고 있습니다. 장 열렸는데 매도 못 했어요", "severity": 5, "beginner": false}, {"id": "V003", "date": "2026-10-23", "channel": "플레이스토어", "app": "원큐스탁", "rating": 2, "text": "주식 처음 시작하는데 로그인부터 막힙니다. 공동인증서, 간편인증, OTP 뭐가 뭔지 모르겠어요", "severity": 4, "beginner": true}, {"id": "V002", "date": "2026-10-22", "channel": "플레이스토어", "app": "원큐프로", "rating": 1, "text": "기기변경 후 로그인 불가. 신분증 촬영이 계속 인식 실패합니다", "severity": 4, "beginner": false}, {"id": "V008", "date": "2026-10-27", "channel": "원탭신고", "app": "원큐프로", "rating": 1, "text": "새 폰에서 인증서 가져오기가 안 됩니다. 오류코드만 뜨고 설명이 없어요", "severity": 4, "beginner": false}], "refs": [{"id": "G01", "title": "기기 변경 시 본인인증 재등록 안내 기준", "text": "휴대폰 기기변경 후 간편인증 재등록은 신분증 촬영과 타행 계좌 1원 인증으로 비대면 처리한다. OTP와 비밀번호 찾기가 서로를 요구하는 순환이 생기지 않도록 로그인 전 화면에 기기변경 전용 경로를 둔다. 인증 실패 화면에는 오류코드와 함께 다음 행동을 한 문장으로 안내한다.", "sim": 0.245}, {"id": "G02", "title": "로그인 전 문의 접수 원칙", "text": "로그인이 안 되는 손님도 문의를 남길 수 있어야 한다. 로그인 전 화면에서 휴대폰 본인확인만으로 문의를 접수하고, 계좌 정보가 필요한 상담은 상담원 연결 후 추가 인증한다.", "sim": 0.142}], "rank": 3}, {"theme": "앱 안정성·속도", "n": 9, "severity": 3.33, "beginner_share": 0.0, "recent": 5, "prior": 4, "trend": 1.2, "freq": 2.3, "score": 9.2, "weekly": [1, 1, 2, 0, 2, 1, 2, 0], "channels": {"플레이스토어": 5, "고객센터": 2, "앱스토어": 2}, "samples": [{"id": "V041", "date": "2026-10-14", "channel": "고객센터", "app": "원큐프로", "rating": 2, "text": "은행 연계 계좌 입금이 지연돼서 매수 기회를 놓쳤습니다", "severity": 5, "beginner": false}, {"id": "V017", "date": "2026-11-11", "channel": "고객센터", "app": "원큐프로", "rating": 1, "text": "주문 넣는 순간 앱이 꺼져서 체결됐는지 알 수가 없었습니다. 손실 봤어요", "severity": 5, "beginner": false}, {"id": "V015", "date": "2026-11-04", "channel": "플레이스토어", "app": "원큐프로", "rating": 2, "text": "업데이트 후 차트 열면 멈춥니다. 강제 종료해야 해요", "severity": 4, "beginner": false}, {"id": "V013", "date": "2026-11-08", "channel": "앱스토어", "app": "원큐프로", "rating": 2, "text": "관심종목 화면에서 자꾸 앱이 종료됩니다", "severity": 4, "beginner": false}], "refs": [{"id": "G03", "title": "앱 비정상 종료 대응 절차", "text": "앱 종료, 튕김, 멈춤 신고는 기기 모델, OS 버전, 앱 버전, 직전 화면을 자동 수집해 같은 조합끼리 묶는다. 동일 조합 신고가 5건 이상이면 재현 여부와 관계없이 개발팀 장애 티켓으로 올리고, 신고 손님에게 3영업일 내 진행 상황을 알린다. 장 시작 시간대 접속 지연은 별도 용량 점검 대상이다.", "sim": 0.052}, {"id": "G10", "title": "앱 통합과 혜택 안내 방향", "text": "원큐프로, 원큐스탁, 원큐파생에 흩어진 포인트와 이벤트 기능은 어느 앱에서든 조회와 신청이 되게 한다. 스토어 설명과 첫 화면에서 손님 유형별 추천 앱을 안내한다. 수수료 이벤트 적용 여부는 내 정보에서 확인할 수 있어야 한다.", "sim": 0.04}], "rank": 4}, {"theme": "고객지원·응대", "n": 7, "severity": 3.0, "beginner_share": 0.14, "recent": 4, "prior": 3, "trend": 1.25, "freq": 2.08, "score": 8.9, "weekly": [1, 0, 1, 1, 1, 1, 1, 1], "channels": {"앱스토어": 3, "원탭신고": 2, "플레이스토어": 2}, "samples": [{"id": "V010", "date": "2026-10-11", "channel": "앱스토어", "app": "원큐프로", "rating": 1, "text": "로그인 안 돼서 문의하려는데 문의하기도 로그인이 필요하네요", "severity": 4, "beginner": false}, {"id": "V019", "date": "2026-10-30", "channel": "앱스토어", "app": "원큐스탁", "rating": 1, "text": "튕김 신고했는데 재현 안 된다는 답변만 받았습니다", "severity": 4, "beginner": false}, {"id": "V066", "date": "2026-11-13", "channel": "플레이스토어", "app": "원큐프로", "rating": 1, "text": "고객센터 전화 연결이 30분째 안 됩니다", "severity": 4, "beginner": false}, {"id": "V067", "date": "2026-11-05", "channel": "플레이스토어", "app": "원큐프로", "rating": 2, "text": "챗봇이 같은 말만 반복해요. 상담원 연결 방법을 모르겠습니다", "severity": 3, "beginner": false}], "refs": [{"id": "G02", "title": "로그인 전 문의 접수 원칙", "text": "로그인이 안 되는 손님도 문의를 남길 수 있어야 한다. 로그인 전 화면에서 휴대폰 본인확인만으로 문의를 접수하고, 계좌 정보가 필요한 상담은 상담원 연결 후 추가 인증한다.", "sim": 0.15}, {"id": "G11", "title": "손님 의견 응대와 처리 현황 안내 기준", "text": "스토어 리뷰와 문의에는 3영업일 내 답한다. 답변에는 고객센터 안내만 쓰지 않고 확인한 내용과 다음 조치를 적는다. 손님이 남긴 의견은 접수, 검토 중, 반영 완료 단계로 조회할 수 있게 한다. FAQ는 분기마다 반복 문의를 반영해 갱신한다.", "sim": 0.106}], "rank": 5}, {"theme": "해외주식", "n": 5, "severity": 1.8, "beginner_share": 0.2, "recent": 5, "prior": 0, "trend": 2.0, "freq": 1.79, "score": 7.7, "weekly": [0, 0, 0, 0, 2, 1, 0, 2], "channels": {"앱스토어": 1, "원탭신고": 1, "플레이스토어": 2, "고객센터": 1}, "samples": [{"id": "V052", "date": "2026-11-03", "channel": "앱스토어", "app": "원큐프로", "rating": 2, "text": "해외주식을 원화로 볼 수가 없어요. 수익이 얼마인지 계산해야 합니다", "severity": 2, "beginner": false}, {"id": "V053", "date": "2026-11-15", "channel": "플레이스토어", "app": "원큐프로", "rating": 3, "text": "미국주식 실시간 시세 신청하는 곳을 못 찾겠습니다", "severity": 2, "beginner": false}, {"id": "V054", "date": "2026-11-25", "channel": "고객센터", "app": "원큐프로", "rating": 3, "text": "해외주식 양도세 계산 자료가 어디 있는지 모르겠어요", "severity": 2, "beginner": false}, {"id": "V055", "date": "2026-11-29", "channel": "플레이스토어", "app": "원큐프로", "rating": 3, "text": "미국장 프리마켓 주문이 되는지 안 되는지 안내가 없습니다", "severity": 2, "beginner": false}], "refs": [{"id": "G08", "title": "해외주식 표시와 안내 기준", "text": "해외주식 평가금액과 수익은 원화와 현지 통화를 함께 보여준다. 프리마켓, 정규장, 애프터마켓 주문 가능 시간을 주문 화면에 표시한다. 실시간 시세 신청과 양도세 자료는 해외주식 홈에서 한 번에 갈 수 있게 한다.", "sim": 0.27}, {"id": "G02", "title": "로그인 전 문의 접수 원칙", "text": "로그인이 안 되는 손님도 문의를 남길 수 있어야 한다. 로그인 전 화면에서 휴대폰 본인확인만으로 문의를 접수하고, 계좌 정보가 필요한 상담은 상담원 연결 후 추가 인증한다.", "sim": 0.03}], "rank": 6}, {"theme": "화면·메뉴 탐색", "n": 8, "severity": 2.0, "beginner_share": 0.12, "recent": 5, "prior": 3, "trend": 1.5, "freq": 2.2, "score": 7.4, "weekly": [1, 1, 1, 0, 2, 1, 1, 1], "channels": {"플레이스토어": 4, "앱스토어": 3, "원탭신고": 1}, "samples": [{"id": "V044", "date": "2026-10-25", "channel": "플레이스토어", "app": "원큐프로", "rating": 2, "text": "메뉴가 너무 많아서 원하는 기능 찾기가 힘듭니다. 검색도 잘 안 돼요", "severity": 4, "beginner": false}, {"id": "V049", "date": "2026-11-08", "channel": "원탭신고", "app": "원큐프로", "rating": 3, "text": "처음 쓰는 사람은 어디서부터 봐야 할지 모르겠어요. 초보용 간단 화면이 필요합니다", "severity": 2, "beginner": true}, {"id": "V051", "date": "2026-10-07", "channel": "플레이스토어", "app": "원큐프로", "rating": 3, "text": "관심종목 그룹 편집이 불편합니다", "severity": 2, "beginner": false}, {"id": "V046", "date": "2026-11-03", "channel": "플레이스토어", "app": "원큐프로", "rating": 3, "text": "글씨가 너무 작아요. 큰글씨 모드 만들어 주세요", "severity": 2, "beginner": false}], "refs": [{"id": "G07", "title": "홈 화면과 메뉴 구성 가이드", "text": "홈 화면 첫 영역은 손님의 자산과 보유종목이다. 배너는 한 화면에 1개로 제한한다. 처음 투자하는 손님에게는 메뉴를 줄인 간편 모드를 기본 제안한다. 큰글씨 모드와 다크모드는 전 화면에 일관되게 적용한다. 메뉴 검색은 손님이 쓰는 말(예: 돈 빼기)로도 찾을 수 있어야 한다.", "sim": 0.177}, {"id": "G10", "title": "앱 통합과 혜택 안내 방향", "text": "원큐프로, 원큐스탁, 원큐파생에 흩어진 포인트와 이벤트 기능은 어느 앱에서든 조회와 신청이 되게 한다. 스토어 설명과 첫 화면에서 손님 유형별 추천 앱을 안내한다. 수수료 이벤트 적용 여부는 내 정보에서 확인할 수 있어야 한다.", "sim": 0.043}], "rank": 7}, {"theme": "혜택·앱 분리", "n": 4, "severity": 1.75, "beginner_share": 0.0, "recent": 3, "prior": 1, "trend": 2.0, "freq": 1.61, "score": 5.6, "weekly": [1, 0, 0, 0, 1, 1, 1, 0], "channels": {"플레이스토어": 2, "고객센터": 1, "앱스토어": 1}, "samples": [{"id": "V064", "date": "2026-10-08", "channel": "플레이스토어", "app": "원큐프로", "rating": 3, "text": "이벤트 신청 버튼을 못 찾아서 혜택을 놓쳤어요", "severity": 2, "beginner": false}, {"id": "V063", "date": "2026-11-08", "channel": "고객센터", "app": "원큐프로", "rating": 3, "text": "수수료 이벤트 적용됐는지 확인할 방법이 없습니다", "severity": 2, "beginner": false}, {"id": "V062", "date": "2026-11-15", "channel": "플레이스토어", "app": "원큐스탁", "rating": 2, "text": "앱이 프로, 스탁, 파생 세 개로 나뉘어 있어서 뭘 깔아야 하는지 모르겠어요", "severity": 2, "beginner": false}, {"id": "V061", "date": "2026-11-21", "channel": "앱스토어", "app": "원큐스탁", "rating": 3, "text": "포인트 서비스가 원큐프로에만 있어서 원큐스탁이랑 앱을 두 개 써야 합니다", "severity": 1, "beginner": false}], "refs": [{"id": "G10", "title": "앱 통합과 혜택 안내 방향", "text": "원큐프로, 원큐스탁, 원큐파생에 흩어진 포인트와 이벤트 기능은 어느 앱에서든 조회와 신청이 되게 한다. 스토어 설명과 첫 화면에서 손님 유형별 추천 앱을 안내한다. 수수료 이벤트 적용 여부는 내 정보에서 확인할 수 있어야 한다.", "sim": 0.266}, {"id": "G07", "title": "홈 화면과 메뉴 구성 가이드", "text": "홈 화면 첫 영역은 손님의 자산과 보유종목이다. 배너는 한 화면에 1개로 제한한다. 처음 투자하는 손님에게는 메뉴를 줄인 간편 모드를 기본 제안한다. 큰글씨 모드와 다크모드는 전 화면에 일관되게 적용한다. 메뉴 검색은 손님이 쓰는 말(예: 돈 빼기)로도 찾을 수 있어야 한다.", "sim": 0.025}], "rank": 8}, {"theme": "입출금·환전", "n": 4, "severity": 1.75, "beginner_share": 0.0, "recent": 3, "prior": 1, "trend": 2.0, "freq": 1.61, "score": 5.6, "weekly": [0, 0, 0, 1, 0, 2, 0, 1], "channels": {"플레이스토어": 2, "원탭신고": 1, "앱스토어": 1}, "samples": [{"id": "V039", "date": "2026-11-11", "channel": "플레이스토어", "app": "원큐프로", "rating": 2, "text": "이체 한도가 너무 낮은데 올리는 방법을 못 찾겠습니다", "severity": 2, "beginner": false}, {"id": "V042", "date": "2026-11-12", "channel": "원탭신고", "app": "원큐스탁", "rating": 2, "text": "출금 가능 금액이 0원으로 나오는데 이유를 모르겠어요", "severity": 2, "beginner": false}, {"id": "V040", "date": "2026-11-27", "channel": "앱스토어", "app": "원큐프로", "rating": 2, "text": "환전 수수료가 얼마인지 환전 전에 안 보여요", "severity": 2, "beginner": false}, {"id": "V043", "date": "2026-10-31", "channel": "플레이스토어", "app": "원큐프로", "rating": 3, "text": "자동이체 등록 메뉴가 너무 깊숙이 있어요", "severity": 1, "beginner": false}], "refs": [{"id": "G06", "title": "입출금과 결제일 안내 기준", "text": "매도 대금은 체결 2영업일 뒤 출금할 수 있음을 출금 화면에 날짜로 표시한다. 출금 가능 금액이 0원일 때는 사유(결제 대기, 미수, 담보)를 함께 보여준다. 환전과 이체 수수료는 실행 전에 금액으로 안내한다.", "sim": 0.162}, {"id": "G07", "title": "홈 화면과 메뉴 구성 가이드", "text": "홈 화면 첫 영역은 손님의 자산과 보유종목이다. 배너는 한 화면에 1개로 제한한다. 처음 투자하는 손님에게는 메뉴를 줄인 간편 모드를 기본 제안한다. 큰글씨 모드와 다크모드는 전 화면에 일관되게 적용한다. 메뉴 검색은 손님이 쓰는 말(예: 돈 빼기)로도 찾을 수 있어야 한다.", "sim": 0.029}], "rank": 9}, {"theme": "알림·시세", "n": 4, "severity": 2.0, "beginner_share": 0.0, "recent": 2, "prior": 2, "trend": 1.0, "freq": 1.61, "score": 3.2, "weekly": [0, 1, 1, 0, 0, 1, 0, 1], "channels": {"앱스토어": 1, "플레이스토어": 3}, "samples": [{"id": "V058", "date": "2026-10-14", "channel": "앱스토어", "app": "원큐프로", "rating": 2, "text": "목표가 알림 설정했는데 안 울렸어요", "severity": 3, "beginner": false}, {"id": "V060", "date": "2026-10-21", "channel": "플레이스토어", "app": "원큐프로", "rating": 2, "text": "시세가 다른 앱보다 몇 초 늦는 것 같아요", "severity": 3, "beginner": false}, {"id": "V059", "date": "2026-11-14", "channel": "플레이스토어", "app": "원큐프로", "rating": 2, "text": "마케팅 푸시가 너무 많이 와서 정작 중요한 알림을 놓칩니다", "severity": 1, "beginner": false}, {"id": "V057", "date": "2026-11-25", "channel": "플레이스토어", "app": "원큐프로", "rating": 2, "text": "체결 알림이 한참 뒤에 옵니다", "severity": 1, "beginner": false}], "refs": [{"id": "G09", "title": "알림 운영 기준", "text": "체결, 입출금, 보안 알림은 마케팅 알림과 채널을 분리하고 손님이 따로 끌 수 있게 한다. 체결 알림 지연은 5초 이내를 목표로 점검한다. 목표가 알림 미발송은 장애로 기록한다.", "sim": 0.243}, {"id": "G02", "title": "로그인 전 문의 접수 원칙", "text": "로그인이 안 되는 손님도 문의를 남길 수 있어야 한다. 로그인 전 화면에서 휴대폰 본인확인만으로 문의를 접수하고, 계좌 정보가 필요한 상담은 상담원 연결 후 추가 인증한다.", "sim": 0.011}], "rank": 10}], "security_alerts": [{"id": "V073", "date": "2026-10-10", "channel": "고객센터", "app": "원큐스탁", "text": "카톡 리딩방에서 하나증권 직원이라며 앱 설치를 권유합니다. 사기 아닌가요"}, {"id": "V071", "date": "2026-11-18", "channel": "고객센터", "app": "원큐프로", "text": "하나증권 사칭 문자가 왔어요. 앱 설치 링크가 있던데 피싱 같습니다"}, {"id": "V072", "date": "2026-11-21", "channel": "원탭신고", "app": "원큐프로", "text": "모르는 기기에서 로그인 시도 알림이 왔는데 어떻게 해야 하나요. 해킹인가요"}], "security_refs": [{"id": "G12", "title": "사칭, 피싱, 계정 도용 의심 신고 처리 절차", "text": "하나증권 사칭 문자, 리딩방 사칭, 모르는 기기 로그인 신고는 접수 당일 소비자보호 담당과 정보보호 담당에 전달한다. 손님에게는 링크를 누르지 말 것, 비밀번호 변경, 지급정지 요청 방법을 즉시 안내한다. 동일 유형이 반복되면 앱 공지와 푸시로 주의를 알린다.", "sim": 0.159}], "taxonomy": ["보안·사기 의심", "고객지원·응대", "계좌개설", "해외주식", "인증·로그인", "앱 안정성·속도", "주문·매매", "입출금·환전", "알림·시세", "혜택·앱 분리", "화면·메뉴 탐색"]}, "kb": [{"id": "G01", "title": "기기 변경 시 본인인증 재등록 안내 기준", "text": "휴대폰 기기변경 후 간편인증 재등록은 신분증 촬영과 타행 계좌 1원 인증으로 비대면 처리한다. OTP와 비밀번호 찾기가 서로를 요구하는 순환이 생기지 않도록 로그인 전 화면에 기기변경 전용 경로를 둔다. 인증 실패 화면에는 오류코드와 함께 다음 행동을 한 문장으로 안내한다."}, {"id": "G02", "title": "로그인 전 문의 접수 원칙", "text": "로그인이 안 되는 손님도 문의를 남길 수 있어야 한다. 로그인 전 화면에서 휴대폰 본인확인만으로 문의를 접수하고, 계좌 정보가 필요한 상담은 상담원 연결 후 추가 인증한다."}, {"id": "G03", "title": "앱 비정상 종료 대응 절차", "text": "앱 종료, 튕김, 멈춤 신고는 기기 모델, OS 버전, 앱 버전, 직전 화면을 자동 수집해 같은 조합끼리 묶는다. 동일 조합 신고가 5건 이상이면 재현 여부와 관계없이 개발팀 장애 티켓으로 올리고, 신고 손님에게 3영업일 내 진행 상황을 알린다. 장 시작 시간대 접속 지연은 별도 용량 점검 대상이다."}, {"id": "G04", "title": "비대면 계좌개설 UX 원칙", "text": "계좌개설은 중간 이탈 후 이어하기를 지원한다. 신분증 인식 실패 시 촬영 요령을 그림으로 안내하고 3회 실패하면 수기 입력과 영상통화 경로를 제시한다. 계좌 종류는 처음 투자하는 손님에게 추천 1개를 먼저 보여주고 종합, CMA, ISA 차이를 한 줄씩 설명한다. 투자성향 설문 용어에는 풀이를 붙인다."}, {"id": "G05", "title": "주문 화면 용어 풀이와 위험 고지 기준", "text": "지정가, 시장가, 미수, 증거금 같은 용어 옆에 한 줄 풀이를 둔다. 첫 주문 손님에게는 미수 사용이 기본으로 켜지지 않게 하고, 미수 주문 전 반대매매 위험을 확인받는다. 증거금 부족 시 부족 금액과 주문 가능 금액을 숫자로 보여준다. 매수와 매도 버튼은 색과 간격으로 구분한다."}, {"id": "G06", "title": "입출금과 결제일 안내 기준", "text": "매도 대금은 체결 2영업일 뒤 출금할 수 있음을 출금 화면에 날짜로 표시한다. 출금 가능 금액이 0원일 때는 사유(결제 대기, 미수, 담보)를 함께 보여준다. 환전과 이체 수수료는 실행 전에 금액으로 안내한다."}, {"id": "G07", "title": "홈 화면과 메뉴 구성 가이드", "text": "홈 화면 첫 영역은 손님의 자산과 보유종목이다. 배너는 한 화면에 1개로 제한한다. 처음 투자하는 손님에게는 메뉴를 줄인 간편 모드를 기본 제안한다. 큰글씨 모드와 다크모드는 전 화면에 일관되게 적용한다. 메뉴 검색은 손님이 쓰는 말(예: 돈 빼기)로도 찾을 수 있어야 한다."}, {"id": "G08", "title": "해외주식 표시와 안내 기준", "text": "해외주식 평가금액과 수익은 원화와 현지 통화를 함께 보여준다. 프리마켓, 정규장, 애프터마켓 주문 가능 시간을 주문 화면에 표시한다. 실시간 시세 신청과 양도세 자료는 해외주식 홈에서 한 번에 갈 수 있게 한다."}, {"id": "G09", "title": "알림 운영 기준", "text": "체결, 입출금, 보안 알림은 마케팅 알림과 채널을 분리하고 손님이 따로 끌 수 있게 한다. 체결 알림 지연은 5초 이내를 목표로 점검한다. 목표가 알림 미발송은 장애로 기록한다."}, {"id": "G10", "title": "앱 통합과 혜택 안내 방향", "text": "원큐프로, 원큐스탁, 원큐파생에 흩어진 포인트와 이벤트 기능은 어느 앱에서든 조회와 신청이 되게 한다. 스토어 설명과 첫 화면에서 손님 유형별 추천 앱을 안내한다. 수수료 이벤트 적용 여부는 내 정보에서 확인할 수 있어야 한다."}, {"id": "G11", "title": "손님 의견 응대와 처리 현황 안내 기준", "text": "스토어 리뷰와 문의에는 3영업일 내 답한다. 답변에는 고객센터 안내만 쓰지 않고 확인한 내용과 다음 조치를 적는다. 손님이 남긴 의견은 접수, 검토 중, 반영 완료 단계로 조회할 수 있게 한다. FAQ는 분기마다 반복 문의를 반영해 갱신한다."}, {"id": "G12", "title": "사칭, 피싱, 계정 도용 의심 신고 처리 절차", "text": "하나증권 사칭 문자, 리딩방 사칭, 모르는 기기 로그인 신고는 접수 당일 소비자보호 담당과 정보보호 담당에 전달한다. 손님에게는 링크를 누르지 말 것, 비밀번호 변경, 지급정지 요청 방법을 즉시 안내한다. 동일 유형이 반복되면 앱 공지와 푸시로 주의를 알린다."}, {"id": "G13", "title": "전자금융 프로그램 변경관리 절차 요약", "text": "MTS 화면과 기능 변경은 변경 요청, 영향 분석, 테스트, 보안성 검토, 책임자 승인, 배포, 사후 점검 순서로 진행한다. AI가 만든 개선안은 변경 요청의 근거 자료이며 승인과 배포를 대신하지 않는다."}], "drafts": {"계좌개설": {"problem": "최근 4주에 6건이 몰렸고 절반이 처음 투자하는 손님입니다. 신분증 인식 실패, 1원 인증 미도착, 개설 제한 안내 부재로 개설을 끝내지 못합니다.", "proposal": ["신분증 인식이 3회 실패하면 촬영 요령 그림과 수기 입력, 영상통화 경로를 바로 제시 (G04)", "중간에 나가도 이어서 개설할 수 있게 진행 단계 저장 (G04)", "계좌 종류 선택 화면에 처음 투자하는 손님용 추천 1개와 종합·CMA·ISA 한 줄 설명 추가, 투자성향 설문 용어에 풀이 (G04)", "개설 제한에 걸리면 사유와 개설 가능한 날짜를 화면에 표시"], "effort": "중. 화면 3개 수정과 이어하기 저장 기능 1개", "metric": "계좌개설 완료율, 신분증 인식 단계 이탈률, 개설 관련 문의 건수", "check": "비대면 실명확인 절차에 영향이 있는지 준법감시와 확인. 변경관리 절차(G13) 적용", "faq_q": "종합계좌, CMA, ISA 중 무엇을 만들어야 하나요?", "faq_a": "주식을 사고팔려면 종합계좌가 필요합니다. CMA는 남는 돈을 맡겨 두고 이자를 받는 계좌이고, ISA는 여러 금융상품을 담아 세제 혜택을 받는 계좌입니다. 처음이라면 종합계좌부터 만드세요."}, "주문·매매": {"problem": "11건 중 45%가 입문자입니다. 지정가, 시장가, 미수, 증거금 같은 용어를 몰라 주문을 망설이거나, 의도하지 않은 미수 주문으로 반대매매 위험에 노출됩니다.", "proposal": ["주문 화면의 용어 옆에 한 줄 풀이 추가 (G05)", "첫 주문 손님은 미수 사용을 기본 해제하고, 미수 주문 전 반대매매 위험을 확인 (G05)", "증거금이 부족하면 부족 금액과 주문 가능 금액을 숫자로 표시 (G05)", "주문 직후 체결 확인 화면으로 가는 버튼 제공"], "effort": "중. 주문 화면 문구와 기본값 변경, 첫 주문 판별 로직 1개", "metric": "첫 주문 완료율, 미수 관련 민원 건수, 주문 화면 원탭 신고 건수", "check": "미수 기본값 변경은 약관과 설명의무에 닿아 있어 준법감시와 소비자보호 검토 필요. 변경관리 절차(G13) 적용", "faq_q": "미수가 무엇인가요?", "faq_a": "가진 돈보다 많이 주문하고 부족한 금액을 결제일까지 채우는 거래입니다. 기한까지 채우지 못하면 증권사가 주식을 강제로 파는 반대매매가 생길 수 있습니다. 주문 화면에서 미수 사용 여부를 꼭 확인하세요."}, "인증·로그인": {"problem": "11건 중 5건이 로그인 자체를 못 하는 상태(심각도 4 이상)입니다. 기기 변경 후 재등록이 OTP와 비밀번호 찾기의 순환에 막히고, 오류 화면에 다음 행동 안내가 없습니다.", "proposal": ["로그인 전 화면에 기기 변경 전용 재등록 경로 신설: 신분증 촬영과 1원 인증으로 비대면 처리 (G01)", "인증 실패 화면에 오류코드와 다음 행동을 한 문장으로 안내 (G01)", "로그인 전에도 휴대폰 본인확인만으로 문의 접수 (G02)"], "effort": "대. 인증 흐름 변경이라 보안성 검토 기간 포함", "metric": "기기 변경 후 재등록 성공률, 인증 실패 화면 이탈률, 인증 관련 문의 건수", "check": "본인확인 수단 변경은 전자금융 보안 기준과 정보보호 부서 심의 대상. 변경관리 절차(G13) 적용", "faq_q": "휴대폰을 바꿨는데 로그인이 안 돼요", "faq_a": "새 휴대폰에서는 간편인증을 다시 등록해야 합니다. 로그인 화면의 기기 변경 재등록 메뉴에서 신분증 촬영과 본인 계좌 확인을 거치면 됩니다. 진행이 막히면 같은 화면의 문의하기로 남겨 주세요. (개선안 반영 후 기준 문구)"}}}</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const R = D.results, KB = D.kb, PRE = D.drafts;
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids){ const e = document.createElement(tag);
+  for (const k in (attrs||{})) { if (k === 'class') e.className = attrs[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]); else e.setAttribute(k, attrs[k]); }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e; }
+const pct = x => Math.round(x * 100) + '%';
+const md = d => Number(d.slice(5,7)) + '/' + Number(d.slice(8));
+const sevWord = s => s >= 5 ? '금전·거래 영향' : s >= 4 ? '이용 불가' : s >= 3 ? '기능 오류' : s >= 2 ? '불편' : '제안';
+let store = {}; try { store = JSON.parse(localStorage.getItem('voc-demo') || '{}'); } catch(e){}
+const save = () => { try { localStorage.setItem('voc-demo', JSON.stringify(store)); } catch(e){} };
+let sample = null, selected = R.themes[0].theme;
+const live = {};   // 이번 방문에서 만든 AI 초안
+
+$('notice').textContent = '시연용 합성 데이터 ' + R.total + '건입니다 (' + R.period[0] + ' ~ ' + R.period[1] + '). App Store 공개 리뷰에서 확인한 주제를 본떠 작성했으며 실제 손님의 글이 아닙니다. 참조 문서도 예시입니다.';
+$('summary').append(
+  h('div',{class:'fig'}, h('span',{class:'small muted'},'수집한 의견'), h('b',{class:'num'}, R.total + '건'), h('span',{class:'small muted'}, Object.entries(R.channels).map(([k,v]) => k + ' ' + v).join(' · '))),
+  h('div',{class:'fig'}, h('span',{class:'small muted'},'불편·요청'), h('b',{class:'num'}, R.complaints + '건'), h('span',{class:'small muted'}, '주제 ' + R.themes.length + '개로 분류, 미분류 ' + R.unclassified + '건')),
+  h('div',{class:'fig'}, h('span',{class:'small muted'},'입문자가 쓴 의견'), h('b',{class:'num'}, pct(R.beginner_share)), h('span',{class:'small muted'}, '처음, 초보, 사회초년생 등 표현 기준')),
+  h('div',{class:'fig'}, h('span',{class:'small muted'},'보안·사기 의심'), h('b',{class:'num'}, R.security_alerts.length + '건'), h('span',{class:'small muted'}, '즉시 경보로 분리')));
+
+const maxScore = Math.max(...R.themes.map(t => t.score));
+function renderRank(){
+  const box = $('rank'); box.replaceChildren();
+  for (const t of R.themes){
+    const st = store[t.theme];
+    box.append(h('button',{class:'row',type:'button','aria-pressed': String(t.theme === selected), onclick: () => { selected = t.theme; renderRank(); renderDetail(); }},
+      h('span',{class:'rk num'}, t.rank),
+      h('span',{class:'top'}, h('span',{class:'name'}, t.theme), st ? h('span',{class:'small muted'}, st) : null),
+      h('span',{}, h('span',{class:'bar'}, h('i',{style:'width:' + (t.score / maxScore * 78).toFixed(1) + '%'}), h('span',{class:'num'}, t.score.toFixed(1))),
+        h('span',{class:'chips'}, h('span',{class:'chip num'}, t.n + '건'), h('span',{class:'chip num'}, '심각도 ' + t.severity.toFixed(1)),
+          h('span',{class:'chip num' + (t.beginner_share >= .4 ? ' hot' : '')}, '입문자 ' + pct(t.beginner_share)),
+          h('span',{class:'chip num' + (t.trend >= 1.5 ? ' hot' : '')}, (t.trend > 1.05 ? '▲ 증가 ×' : t.trend < .95 ? '▼ 감소 ×' : '유지 ×') + t.trend.toFixed(1))))));
+  }
+}
+function weekly(t){
+  const W = 520, H = 150, L = 8, B = 26, T = 22, bw = 26, n = t.weekly.length, step = (W - L * 2) / n, mx = Math.max(...t.weekly, 1);
+  const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns,'svg');
+  s.setAttribute('viewBox','0 0 ' + W + ' ' + H); s.setAttribute('role','img'); s.style.width = '100%'; s.style.maxWidth = W + 'px';
+  s.setAttribute('aria-label', t.theme + ' 주간 건수: ' + t.weekly.map((v,i) => md(R.weeks[i]) + ' 주 ' + v + '건').join(', '));
+  const el = (tag, a, txt) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; s.append(e); return e; };
+  el('rect',{x: L + step * 4, y: 4, width: step * 4, height: H - B - 4, fill:'var(--tint)', rx: 4});
+  el('text',{x: L + step * 6, y: 16, 'text-anchor':'middle', 'font-size': 11, fill:'var(--ink-2)'}, '최근 4주 ' + t.recent + '건');
+  el('text',{x: L + step * 2, y: 16, 'text-anchor':'middle', 'font-size': 11, fill:'var(--ink-2)'}, '직전 4주 ' + t.prior + '건');
+  el('line',{x1: L, x2: W - L, y1: H - B, y2: H - B, stroke:'var(--line)'});
+  const peak = t.weekly.lastIndexOf(mx);
+  t.weekly.forEach((v, i) => {
+    const x = L + step * i + (step - bw) / 2, bh = v / mx * (H - B - T - 14), y = H - B - bh;
+    if (v) el('path',{d: `M${x} ${H - B}V${y + 4}q0 -4 4 -4h${bw - 8}q4 0 4 4V${H - B}z`, fill:'var(--series)'});
+    if (i === peak || i === n - 1) el('text',{x: x + bw / 2, y: y - 5, 'text-anchor':'middle', 'font-size': 11, 'font-weight': 600, fill:'var(--ink)'}, v);
+    el('text',{x: x + bw / 2, y: H - 8, 'text-anchor':'middle', 'font-size': 11, fill:'var(--ink-2)'}, md(R.weeks[i]));
+    const hit = el('rect',{x: L + step * i, y: 0, width: step, height: H - B, fill:'transparent'});
+    hit.addEventListener('mousemove', e => { const tip = $('tip'); tip.textContent = md(R.weeks[i]) + ' 주 · ' + v + '건'; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.hidden = false; });
+    hit.addEventListener('mouseleave', () => { $('tip').hidden = true; });
+  });
+  return s;
+}
+function vocItem(r){ return h('li',{class: r.severity ? 's' + r.severity : ''}, h('div',{}, r.text),
+  h('div',{class:'meta num'}, h('span',{}, r.date), h('span',{}, r.channel + ' · ' + r.app), r.severity ? h('span',{}, '심각도 ' + r.severity + ' ' + sevWord(r.severity)) : null, r.beginner ? h('span',{}, '입문자') : null)); }
+function refList(refs){ return refs.map(r => h('details',{}, h('summary',{}, r.id + ' ' + r.title, r.sim != null ? h('span',{class:'small muted num'}, '  유사도 ' + r.sim.toFixed(2)) : null), h('p',{class:'small'}, r.text))); }
+function draftView(d, label){
+  return h('div',{class:'draft'}, h('h3',{}, label),
+    h('dl',{}, h('dt',{},'문제 요약'), h('dd',{}, d.problem),
+      h('dt',{},'제안'), h('dd',{}, h('ul',{}, (d.proposal || []).map(p => h('li',{}, p)))),
+      h('dt',{},'예상 공수'), h('dd',{}, d.effort), h('dt',{},'측정 지표'), h('dd',{}, d.metric), h('dt',{},'검토 사항'), h('dd',{}, d.check),
+      h('dt',{},'FAQ 초안'), h('dd',{}, h('b',{}, 'Q. ' + d.faq_q), h('br'), 'A. ' + d.faq_a)));
+}
+function renderDetail(){
+  const t = R.themes.find(x => x.theme === selected), box = $('detail'); box.replaceChildren();
+  box.append(h('div',{}, h('h2',{}, t.rank + '위 · ' + t.theme), h('p',{class:'small muted'}, '왜 이 순위인지, 손님이 뭐라고 했는지, 무엇을 고칠지 순서로 봅니다.')),
+    h('div',{class:'formula num'},
+      h('div',{}, h('b',{}, t.freq.toFixed(2)), h('span',{}, '빈도 ln(1+' + t.n + ')')),
+      h('div',{}, h('b',{}, '× ' + t.severity.toFixed(2)), h('span',{}, '평균 심각도')),
+      h('div',{}, h('b',{}, '× ' + (1 + t.beginner_share).toFixed(2)), h('span',{}, '입문자 ' + pct(t.beginner_share))),
+      h('div',{}, h('b',{}, '× ' + t.trend.toFixed(2)), h('span',{}, '추세')),
+      h('div',{class:'res'}, h('b',{}, '= ' + t.score.toFixed(1)), h('span',{}, '우선순위 점수'))),
+    h('div',{}, h('h3',{}, '주간 접수 건수'), weekly(t)),
+    h('div',{}, h('h3',{}, '대표 의견 (심각도 높은 순)'), h('ul',{class:'voc'}, t.samples.map(vocItem))),
+    h('div',{class:'refs'}, h('h3',{}, '찾은 참조 문서 (RAG 검색 결과)'), refList(t.refs)));
+  const d = PRE[t.theme] || live[t.theme];
+  if (d) box.append(draftView(d, PRE[t.theme] ? 'AI 개선안 초안 (Claude가 미리 생성)' : 'AI 개선안 초안 (방금 Claude가 생성)'));
+  else box.append(h('div',{class:'draft'}, h('h3',{}, 'AI 개선안 초안'), h('p',{class:'small muted', id:'genNote'}, sample ? '위 의견과 참조 문서를 Claude에게 보내 초안을 만듭니다.' : 'AI 호출을 준비하는 중이거나 이 화면에서는 쓸 수 없습니다. 1~3위 주제에는 미리 만든 초안이 있습니다.'),
+    h('div',{class:'actions'}, h('button',{class:'btn primary', type:'button', id:'genBtn', onclick: () => genDraft(t)}, '개선안 초안 만들기'))));
+  if (d){
+    const st = store[t.theme];
+    const set = v => { store[t.theme] = v; save(); renderRank(); renderDetail(); };
+    box.append(h('div',{class:'actions'}, h('span',{class:'small muted'}, '담당자 결정'),
+      h('button',{class:'btn primary', type:'button', onclick: () => set('승인됨')}, '승인'),
+      h('button',{class:'btn', type:'button', onclick: () => set('수정 요청')}, '수정 요청'),
+      h('button',{class:'btn', type:'button', onclick: () => set('반려됨')}, '반려'),
+      st ? h('span',{class:'state'}, st === '승인됨' ? '✓ 승인됨. 변경 요청서의 근거 자료로 넘어갑니다.' : st === '수정 요청' ? '✎ 수정 요청. 의견을 반영해 초안을 다시 만듭니다.' : '✕ 반려됨. 사유가 다음 초안의 학습 자료가 됩니다.') : null),
+      h('p',{class:'small muted'}, '시연 화면이라 실제 티켓은 만들어지지 않습니다. 승인 후에도 테스트, 보안성 검토, 배포는 기존 변경관리 절차(G13)를 따릅니다.'));
+  }
+}
+// ---- RAG의 검색 단계: 문자 2-gram TF-IDF 코사인 (pipeline.py와 같은 방식)
+function grams(s){ s = s.replace(/\s+/g,''); const m = new Map(); for (let i = 0; i < s.length - 1; i++){ const g = s.slice(i, i + 2); m.set(g, (m.get(g) || 0) + 1); } return m; }
+const kbVec = KB.map(d => grams(d.title + d.text)), df = new Map();
+kbVec.forEach(v => v.forEach((_, g) => df.set(g, (df.get(g) || 0) + 1)));
+const idf = g => Math.log((1 + KB.length) / (1 + (df.get(g) || 0))) + 1;
+const wv = v => { const o = new Map(); v.forEach((c, g) => o.set(g, c * idf(g))); return o; };
+const nrm = v => { let s = 0; v.forEach(x => s += x * x); return Math.sqrt(s) || 1; };
+function retrieve(q, k){ const qv = wv(grams(q));
+  return KB.map((d, i) => { const dv = wv(kbVec[i]); let dot = 0; qv.forEach((x, g) => dot += x * (dv.get(g) || 0)); return {id: d.id, title: d.title, text: d.text, sim: dot / (nrm(qv) * nrm(dv))}; }).sort((a, b) => b.sim - a.sim).slice(0, k); }
+function parseJSON(text){ const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a < 0 || b <= a) throw new Error('형식 오류'); return JSON.parse(text.slice(a, b + 1)); }
+const failMsg = e => e && e.code === 'rate_limited' ? '요청이 많아 잠시 뒤 다시 시도해 주세요.' : e && e.code === 'not_granted' ? 'AI 호출이 허용되지 않았습니다.' : 'AI 응답을 받지 못했습니다. 다시 시도해 주세요.';
+async function genDraft(t){
+  const btn = $('genBtn'), note = $('genNote'); if (!sample){ note.textContent = '이 화면에서는 AI 호출을 쓸 수 없습니다.'; return; }
+  btn.disabled = true; note.textContent = 'Claude가 초안을 쓰는 중입니다.';
+  const g13 = KB.find(d => d.id === 'G13');
+  const prompt = '당신은 증권사 MTS 서비스기획 담당자를 돕는 분석가입니다. 아래 손님 의견과 참조 문서만 근거로 개선안 초안을 쓰세요. 근거에 없는 수치나 사실은 만들지 마세요.\n\n' +
+    '주제: ' + t.theme + ' (' + t.n + '건, 평균 심각도 ' + t.severity + ', 입문자 비중 ' + pct(t.beginner_share) + ', 최근 4주 ' + t.recent + '건, 직전 4주 ' + t.prior + '건)\n\n손님 의견:\n' + t.samples.map(s => '- ' + s.text).join('\n') +
+    '\n\n참조 문서:\n' + t.refs.concat([g13]).map(r => '[' + r.id + '] ' + r.title + ': ' + r.text).join('\n') +
+    '\n\nJSON 하나만 출력하세요. 키: problem(문제 요약 2문장), proposal(화면 개선 제안 3개의 문자열 배열, 근거 문서 번호를 괄호로 표기), effort("소|중|대"와 이유 한 구절), metric(측정 지표 3개를 한 문장으로), check(검토할 규정이나 부서), faq_q(손님이 물을 질문 하나), faq_a(쉬운 말로 쓴 답 2~3문장). 모든 값은 한국어.';
+  try { const r = await sample(prompt, {modelTier:'default'}); live[t.theme] = parseJSON(r.text); renderDetail(); }
+  catch(e){ btn.disabled = false; note.textContent = failMsg(e); }
+}
+async function runTry(){
+  const text = $('vocInput').value.trim(), out = $('tryOut'), st = $('runState'); if (!text) { st.textContent = '의견을 입력해 주세요.'; return; }
+  const refs = retrieve(text, 2);
+  out.replaceChildren(h('h3',{}, '1. 찾은 참조 문서'), h('div',{class:'refs'}, refList(refs)));
+  if (!sample){ out.append(h('p',{class:'small muted'}, '이 화면에서는 AI 호출을 쓸 수 없어 검색 단계까지만 보여 드립니다.')); return; }
+  $('runBtn').disabled = true; st.textContent = 'Claude가 분류하는 중입니다.';
+  const prompt = '증권사 MTS에 대한 손님 의견 한 건을 분류하고, 담당자가 검토할 답변 초안을 쓰세요. 참조 문서에 없는 절차나 약속은 쓰지 마세요.\n\n손님 의견: """' + text + '"""\n\n주제 목록: ' + R.taxonomy.join(', ') + ', 칭찬·만족, 기타\n심각도 기준: 5 금전 손실이나 거래 불가 또는 사기 의심, 4 기능 이용 불가, 3 기능 오류나 지연, 2 불편, 1 단순 제안\n\n참조 문서:\n' + refs.map(r => '[' + r.id + '] ' + r.title + ': ' + r.text).join('\n') +
+    '\n\nJSON 하나만 출력하세요. 키: theme(주제 목록 중 하나), severity(1~5 정수), beginner(처음 투자하는 손님으로 보이면 true), security(피싱, 사칭, 계정 도용 의심이면 true), summary(한 문장 요약), reply(손님에게 보낼 답변 초안 2~3문장, 존댓말, "손님" 호칭), suggestion(화면이나 안내를 어떻게 고칠지 한 문장). 모든 문자열은 한국어.';
+  try {
+    const r = await sample(prompt, {modelTier:'quick'}), c = parseJSON(r.text);
+    out.replaceChildren(h('h3',{}, '1. AI 분류'),
+      h('div',{class:'chips'}, h('span',{class:'chip hot'}, String(c.theme)), h('span',{class:'chip hot num'}, '심각도 ' + Number(c.severity) + ' ' + sevWord(Number(c.severity))), h('span',{class:'chip' + (c.beginner ? ' hot' : '')}, c.beginner ? '입문자' : '입문자 아님'), h('span',{class:'chip' + (c.security ? ' hot' : '')}, c.security ? '⚠ 보안 경보: 당일 전달' : '보안 경보 아님')),
+      h('p',{}, String(c.summary)),
+      h('h3',{}, '2. 찾은 참조 문서'), h('div',{class:'refs'}, refList(refs)),
+      h('h3',{}, '3. 손님 답변 초안 (담당자 확인 전)'), h('p',{}, String(c.reply)),
+      h('h3',{}, '4. 개선 제안'), h('p',{}, String(c.suggestion)));
+    st.textContent = '';
+  } catch(e){ st.textContent = failMsg(e); }
+  $('runBtn').disabled = false;
+}
+['휴대폰 바꾸고 나서 로그인이 안 됩니다. 인증 문자도 안 와요', '하나증권 직원이라면서 카톡으로 앱 설치 링크를 보냈는데 눌러도 되나요', '매도한 돈이 왜 바로 출금이 안 되나요? 처음이라 모르겠어요', '원큐스탁 화면 깔끔해서 좋아요'].forEach(x =>
+  $('examples').append(h('button',{type:'button', onclick: () => { $('vocInput').value = x; }}, x.length > 22 ? x.slice(0, 22) + '…' : x)));
+$('runBtn').addEventListener('click', runTry);
+R.security_alerts.forEach(a => $('alerts').append(vocItem(a)));
+$('alertRefs').append(h('h3',{}, '대응 기준 (RAG 검색 결과)'), ...refList(R.security_refs));
+$('method').append(h('p',{}, '처리 방식: 일괄 분석은 파이썬 파이프라인(pipeline.py)이 개인정보 마스킹, 규칙 기반 분류, 점수 계산, 참조 문서 검색을 수행한 결과입니다. 규칙 기반 분류는 문맥을 놓치는 경우가 있어 실제 도입 시에는 "직접 해보기"와 같은 LLM 분류로 바꿉니다. 추세는 최근 4주와 직전 4주의 건수 비이며 0.5~2.0으로 제한합니다.'));
+renderRank(); renderDetail();
+if (window.claude && window.claude.use) window.claude.use('sample').then(s => { sample = s; if (!PRE[selected] && !live[selected]) renderDetail(); }).catch(() => {});
+</script>
+</body>
+</html>
