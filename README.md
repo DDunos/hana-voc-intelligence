@@ -5,7 +5,7 @@
 
 ![데모 대시보드](docs/submission/4_도표5_데모_대시보드_화면.png)
 
-**바로가기**: [프로토타입 코드](voc-prototype/) · [발표자료 PDF](docs/submission/3_발표자료_하나_VoC_인텔리전스.pdf) · [포트폴리오 PPTX](docs/portfolio/포트폴리오_하나_VoC_인텔리전스.pptx) · [제안서 본문](docs/submission/2_아이디어_내용.txt)
+**바로가기**: [프로토타입 코드](voc-prototype/) · [기획서](docs/planning/기획서_하나_VoC_인텔리전스.md) · [시연 가이드](docs/demo/시연_가이드.md) · [이어하기 프롬프트](CONTINUE_PROMPT.md) · [발표자료 PDF](docs/submission/3_발표자료_하나_VoC_인텔리전스.pdf) · [포트폴리오 PPTX](docs/portfolio/포트폴리오_하나_VoC_인텔리전스.pptx) · [제안서 본문](docs/submission/2_아이디어_내용.txt)
 
 ### 빠른 실행
 
@@ -213,12 +213,15 @@ VoC, 고객경험(CX), MTS, 증권, 금융소비자보호, 생성형 AI, LLM, Cl
 
 ```
 ├── README.md                    # 이 문서 (포트폴리오 요약)
+├── CONTINUE_PROMPT.md           # 다른 환경에서 이어서 작업할 때 붙여 넣을 프롬프트
 ├── voc-prototype/               # 동작하는 프로토타입 (Python 표준 라이브러리 + 단일 HTML 대시보드)
 │   ├── make_sample.py           # 합성 VoC 데이터 생성
 │   ├── pipeline.py              # 마스킹, 분류, 우선순위, TF-IDF 검색
 │   ├── build_web.py             # 결과를 대시보드에 주입
 │   ├── data/ kb/ output/ web/
 └── docs/
+    ├── planning/                # 공모전 목차를 따른 기획서 원문
+    ├── demo/                    # 시연 순서, 심각도 기준, 분류 한계와 대응
     ├── portfolio/               # 포트폴리오 원문(md)과 슬라이드(pptx)
     └── submission/              # 공모전 제출물: 제목, 제안서, 발표자료 PDF, 도표 5장
 ```
